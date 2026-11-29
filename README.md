@@ -1,6 +1,16 @@
-# driftwatch-ml
+<p align="center"><img src="assets/banner.png" alt="driftwatch-ml banner" width="100%"></p>
 
-**Detect ML data drift with PSI + Kolmogorov–Smirnov statistics behind a small FastAPI service.**
+<h1 align="center">driftwatch-ml</h1>
+<p align="center"><b>Detect ML data drift with PSI + Kolmogorov–Smirnov statistics behind a small FastAPI service.</b></p>
+
+<p align="center">
+  <a href="https://github.com/vivekghodekar001/driftwatch-ml/actions/workflows/ci.yml"><img src="https://github.com/vivekghodekar001/driftwatch-ml/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/python-3.11-blue" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+  <a href="https://driftwatch-ml.vercel.app"><img src="https://img.shields.io/badge/demo-live-brightgreen" alt="Live demo"></a>
+</p>
+
+<p align="center">🚀 <b>Live demo:</b> <a href="https://driftwatch-ml.vercel.app">https://driftwatch-ml.vercel.app</a></p>
 
 ## Features
 - Population Stability Index (PSI) with quantile binning, implemented in NumPy
@@ -20,7 +30,7 @@ FastAPI /drift ─────────────────────�
 
 ## Quickstart
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/vivekghodekar001/driftwatch-ml.git
 cd driftwatch-ml
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
@@ -62,3 +72,7 @@ Tests: 4 passed.
 
 ## Tech stack
 Python, NumPy, FastAPI, Uvicorn, pytest. MIT license.
+
+---
+
+<p align="right"><sub>Demo project · synthetic/bundled data · metrics measured from local runs</sub></p>
