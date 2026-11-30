@@ -1,11 +1,6 @@
-import json, sys
-import numpy as np
-sys.path.insert(0, "src")
-from driftwatch.core import drift_report
+from driftwatch.core import real_feature_drift
 
-rng = np.random.default_rng(42)
-reference = rng.normal(0.0, 1.0, 1000)          # synthetic reference window
-stable = rng.normal(0.05, 1.0, 1000)            # synthetic stable window
-shifted = rng.normal(1.2, 1.3, 1000)            # synthetic drifted window
-print(json.dumps({"stable_window": drift_report(reference, stable),
-                  "shifted_window": drift_report(reference, shifted)}, indent=2))
+if __name__ == "__main__":
+    print("UCI Air Quality: early vs late window drift")
+    for feat, rep in real_feature_drift().items():
+        print(feat, rep)
