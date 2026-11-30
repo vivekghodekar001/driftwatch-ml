@@ -27,6 +27,7 @@ A drift-monitoring service that compares reference and current feature distribut
 - FastAPI service (`POST /drift`, `GET /health`)
 - Live Open-Meteo mode: 30 days of hourly NO2/PM2.5/CO for selectable cities
 - Per-feature drift table with stable/DRIFT verdicts
+- Input-first: paste your own reference/current samples and set PSI/KS thresholds
 
 ## Architecture
 
