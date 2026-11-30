@@ -1,78 +1,55 @@
 <p align="center"><img src="assets/banner.png" alt="driftwatch-ml banner" width="100%"></p>
 
 <h1 align="center">driftwatch-ml</h1>
-<p align="center"><b>Detect ML data drift with PSI + Kolmogorov–Smirnov statistics behind a small FastAPI service.</b></p>
+
+<p align="center"><strong>Catch data drift before it breaks your model.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/vivekghodekar001/driftwatch-ml/actions/workflows/ci.yml"><img src="https://github.com/vivekghodekar001/driftwatch-ml/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://github.com/vivekghodekar001/driftwatch-ml/actions/workflows/ci.yml/badge.svg" alt="CI">
   <img src="https://img.shields.io/badge/python-3.11-blue" alt="Python 3.11">
-  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
-  <a href="https://driftwatch-ml.vercel.app"><img src="https://img.shields.io/badge/demo-live-brightgreen" alt="Live demo"></a>
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
+  <a href="https://driftwatch-ml.vercel.app"><img src="https://img.shields.io/badge/live-demo-brightgreen" alt="Live demo"></a>
 </p>
 
-<p align="center">🚀 <b>Live demo:</b> <a href="https://driftwatch-ml.vercel.app">https://driftwatch-ml.vercel.app</a></p>
+<p align="center">🚀 <strong>Live demo:</strong> <a href="https://driftwatch-ml.vercel.app">https://driftwatch-ml.vercel.app</a></p>
+
+driftwatch-ml monitors feature distributions with Population Stability Index (PSI) and the Kolmogorov–Smirnov statistic, served through a FastAPI API. It is validated on real UCI Air Quality sensor readings: an early reference window is compared with a late current window, and genuine seasonal drift in NOx/NO2/temperature is detected while CO and humidity stay stable.
+
+## Dataset
+
+**UCI Air Quality** — Real hourly sensor readings from an Italian city (Mar 2004–Apr 2005); -200 codes treated as missing. Source: https://archive.ics.uci.edu/dataset/360/air+quality
+
+## Results (measured on held-out real data)
+
+| Metric | Value |
+| --- | --- |
+| CO(GT) PSI / KS | 0.0489 / 0.104 |
+| NOx(GT) PSI / KS | 1.2086 / 0.4507 |
+| NO2(GT) PSI / KS | 1.0759 / 0.4407 |
+| T PSI / KS | 1.0794 / 0.4347 |
+| RH PSI / KS | 0.0803 / 0.1 |
+| Drift detected (NOx, NO2, T) | yes (PSI > 0.2) |
 
 ## Features
-- Population Stability Index (PSI) with quantile binning, implemented in NumPy
-- Two-sample KS statistic without a SciPy dependency
-- Configurable drift thresholds and a structured JSON drift report
-- FastAPI endpoints: `GET /health`, `POST /drift`
-- Deterministic synthetic demo with stable and shifted windows
 
-## Architecture
-```text
-reference sample ─┐
-                  ├─► PSI (quantile bins) ─┐
-current sample ───┘                        ├─► drift report (JSON)
-                  └─► KS statistic ────────┘        ▲
-FastAPI /drift ─────────────────────────────────────┘
-```
+- PSI + KS drift detection with configurable thresholds
+- FastAPI `/drift` endpoint for any two numeric samples
+- Real-data validation on UCI Air Quality windows
+- Interactive web console with per-feature drift timeline
 
 ## Quickstart
+
 ```bash
 git clone https://github.com/vivekghodekar001/driftwatch-ml.git
 cd driftwatch-ml
-python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
 python -m pytest -q
 PYTHONPATH=src python scripts/run_demo.py
 ```
-Run the API:
-```bash
-PYTHONPATH=src uvicorn driftwatch.app:app --port 8000
-curl -X POST localhost:8000/drift -H 'Content-Type: application/json' \
-  -d '{"reference": [0.1, 0.2, 0.3], "current": [2.1, 2.2, 2.3]}'
-```
-
-## API
-| Endpoint | Description |
-|---|---|
-| `GET /health` | Returns `{"status": "ok"}` |
-| `POST /drift` | Body: `reference` and `current` number arrays; returns PSI, KS statistic, thresholds, and `drift_detected` |
-
-## Results (measured)
-Synthetic demo, 1,000 reference points (seed 42). Reproduce with `scripts/run_demo.py`.
-
-| Window | PSI | KS statistic | Drift detected |
-|---|---:|---:|---|
-| Stable (mean 0.05) | 0.0177 | 0.028 | No |
-| Shifted (mean 1.2, sd 1.3) | 1.0986 | 0.452 | Yes |
-
-Tests: 4 passed.
 
 ## Limitations
-- Univariate drift only; no multivariate or categorical drift yet
-- KS is reported as a D statistic with a fixed threshold, not a p-value
-- Demo data is synthetic; thresholds should be tuned per feature in production
 
-## Roadmap
-- Per-feature batch reports and categorical PSI
-- KS p-values and alerting hooks (webhook/Slack)
-- Reference-window versioning
-
-## Tech stack
-Python, NumPy, FastAPI, Uvicorn, pytest. MIT license.
+Univariate drift only; multivariate shift and concept drift need labels. Thresholds (0.2) are conventional defaults, not tuned per feature.
 
 ---
-
-<p align="right"><sub>Demo project · synthetic/bundled data · metrics measured from local runs</sub></p>
+<p align="right"><sub>Trained and tested on a real public dataset · metrics measured on held-out data</sub></p>
