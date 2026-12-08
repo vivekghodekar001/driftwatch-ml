@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DriftWatch-ML — ML observability console</title>
+<meta name="description" content="Monitor data drift, prediction drift and delayed-label performance degradation for tabular ML models.">
+<style>
+:root{--bg:#07131f;--panel:#0b1e24;--panel2:#0e2730;--line:#1e3a3f;--ink:#e6f4f1;--muted:#8fb8b2;--teal:#0d9488;--cyan:#22d3ee;--amber:#f59e0b;--red:#ef4444;--green:#34d399}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1100px 520px at 85% -10%,#0e3a45,var(--bg) 60%);color:var(--ink);line-height:1.5}
+a{color:var(--cyan)}button{cursor:pointer;font:inherit}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding:20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.03em;font-size:1.15rem}
+.logo svg{flex:none}.logo span{color:var(--cyan)}
+.muted{color:var(--muted);font-size:.9rem}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:700;min-height:40px}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn:hover{filter:brightness(1.15)}
+input,select,textarea{font:inherit;width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#081820;color:var(--ink)}
+label{display:block;font-weight:600;margin:10px 0 5px;font-size:.88rem}
+.projects{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.proj{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--ink);min-width:210px;flex:1}
+.proj[aria-pressed="true"]{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.proj b{display:block}.proj small{color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:14px 0}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:linear-gradient(180deg,#0d242e,var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi .lab{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
+.kpi .val{font-size:1.55rem;font-weight:900;margin:2px 0}
+.kpi .sub{color:var(--muted);font-size:.82rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,#0d242e,var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:1rem}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.76rem;font-weight:800}
+.stable{background:#064e3b;color:#a7f3d0}.watch{background:#451a03;color:#fcd34d}
+.investigate{background:#7c2d12;color:#fed7aa}.critical{background:#7f1d1d;color:#fecaca}
+.open{background:#7f1d1d;color:#fecaca}.acknowledged{background:#451a03;color:#fcd34d}.resolved{background:#064e3b;color:#a7f3d0}
+.bar-row{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin:7px 0;font-size:.88rem}
+@media(max-width:600px){.bar-row{grid-template-columns:110px 1fr 44px}}
+.track{height:12px;background:#12303a;border-radius:999px;overflow:hidden}
+.fill{height:100%;border-radius:999px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.scrollx{overflow-x:auto}
+.rec{border-left:4px solid var(--amber);background:#12242c;border-radius:10px;padding:10px 12px;margin:9px 0}
+.rec.critical,.rec.high{border-left-color:var(--red)}.rec.low{border-left-color:var(--green)}
+.alert{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:9px 0;background:var(--panel2)}
+.alert .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+canvas{width:100%;height:auto;background:#081820;border:1px solid var(--line);border-radius:12px}
+.legend{font-size:.82rem;color:var(--muted)}.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 5px 0 12px;vertical-align:-1px}
+details{margin:8px 0}summary{cursor:pointer;font-weight:700}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:16px;color:var(--muted);text-align:center}
+footer{color:var(--muted);font-size:.85rem;padding:18px 0 30px}
+.runbtn{padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:700;margin:0 6px 8px 0}
+.runbtn[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+</style></head>
+<body><div class="wrap">
+<div class="top">
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="10" fill="#0d9488"/><path d="M7 26 L15 26 L19 13 L24 31 L28 20 L34 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Drift<span>Watch</span>-ML</div>
+  <div><a href="https://github.com/vivekghodekar001/driftwatch-ml">GitHub</a> · <a href="/docs">API docs</a> · <a href="/health">Health</a> · <a href="#methodology">Methodology</a></div>
+</div>
+<h1 style="margin:16px 0 4px">Catch drift before it breaks your model.</h1>
+<p class="muted" style="max-width:860px">Production-style ML observability for tabular models: data drift, prediction drift and delayed-label performance degradation — with severity scoring, root-cause ranking and retraining recommendations. Demo projects below are seeded with real run history; every number is measured by the engine.</p>
+
+<div class="projects" id="projects" role="group" aria-label="Monitored projects"></div>
+<div id="projectMeta" class="muted"></div>
+<div style="margin:12px 0" id="runPicker" aria-label="Monitoring runs"></div>
+<div class="kpis" id="kpis"></div>
+
+<div class="panel"><h3>Recommendation</h3><div id="recs"></div></div>
+
+<div class="grid">
+  <div class="panel"><h3>Severity trend (scheduled windows)</h3><canvas id="trend" width="560" height="220" role="img" aria-label="Severity over time"></canvas>
+  <div class="legend">Bands: 0–30 Stable · 31–60 Watch · 61–80 Investigate · 81–100 Critical</div></div>
+  <div class="panel"><h3>Root-cause ranking</h3><div id="ranking"></div>
+  <div class="legend">Score = drift × importance × data-quality penalty × segment lift</div></div>
+</div>
+
+<div class="grid">
+  <div class="panel"><h3 id="distTitle">Distribution comparison</h3>
+    <label for="featSel">Feature</label><select id="featSel"></select>
+    <canvas id="dist" width="560" height="250" style="margin-top:10px" role="img" aria-label="Reference versus current distribution"></canvas>
+    <div class="legend"><span class="sw" style="background:#22d3ee"></span>Reference<span class="sw" style="background:#f59e0b"></span>Current</div>
+    <div id="featEvidence" class="muted" style="margin-top:8px"></div></div>
+  <div class="panel"><h3>Segments</h3><div id="segments"></div>
+    <h3 style="margin-top:18px">Performance (delayed labels)</h3><div id="perf"></div></div>
+</div>
+
+<div class="panel"><h3>Feature drift table</h3><div class="scrollx"><table id="featTable">
+<thead><tr><th>Feature</th><th>Type</th><th>Method</th><th class="num">Drift score</th><th class="num">p-value</th><th>Drift</th><th class="num">Importance</th><th class="num">Missing Δ</th><th class="num">Ref mean/rate</th><th class="num">Cur mean/rate</th></tr></thead>
+<tbody></tbody></table></div>
+<div style="margin-top:12px"><button class="btn" id="exportJson" type="button">Export run JSON</button>
+<button class="btn" id="exportCsv" type="button">Export features CSV</button>
+<button class="btn" id="scheduleBtn" type="button">Simulate scheduled run</button></div></div>
+
+<div class="grid">
+  <div class="panel"><h3>Alert inbox</h3><div id="alerts"></div>
+  <button class="btn" id="webhookBtn" type="button">Test Slack webhook (simulation)</button>
+  <pre id="webhookOut" class="muted" style="white-space:pre-wrap"></pre></div>
+  <div class="panel"><h3>Monitor your own model</h3>
+    <p class="muted">Create a project, upload reference + current CSVs, run analysis. Optional columns: <code>prediction</code>, <code>prediction_score</code>, <code>label</code>. Everything computes live from your data.</p>
+    <label for="newName">Project name</label><input id="newName" placeholder="My production model">
+    <label for="refFile">Reference CSV (training window)</label><input id="refFile" type="file" accept=".csv">
+    <label for="curFile">Current CSV (production batch)</label><input id="curFile" type="file" accept=".csv">
+    <label for="segCol">Segment column (optional)</label><input id="segCol" placeholder="e.g. region">
+    <div style="margin-top:14px"><button class="btn btn-primary" id="uploadRun" type="button">Create project &amp; run analysis</button></div>
+    <div id="uploadOut" aria-live="polite" style="margin-top:10px"></div>
+    <details><summary>Quick stateless check (legacy API)</summary>
+    <label for="refNums">Reference sample (numbers)</label><textarea id="refNums" rows="3"></textarea>
+    <label for="curNums">Current sample (numbers)</label><textarea id="curNums" rows="3"></textarea>
+    <button class="btn" id="quickBtn" type="button" style="margin-top:10px">Check drift via POST /drift</button>
+    <div id="quickOut" aria-live="polite" style="margin-top:8px"></div></details>
+  </div>
+</div>
+
+<div class="panel" id="methodology"><h3>Methodology</h3>
+<p class="muted">Type-aware tests: numeric → KS + PSI + normalized Wasserstein; categorical / low-cardinality → Jensen–Shannon + chi-square; binary → proportion z-test. Dataset drift = importance-weighted share of drifted features (threshold 30%). Severity = 100 × (0.35·weighted feature drift + 0.25·prediction drift + 0.25·performance drop + 0.15·data-quality issues), dampened by confidence (sample size × schema quality × method quality). Small samples lower confidence instead of overclaiming. Drift is a signal, not proof of model failure — that is why prediction drift and delayed-label performance are tracked alongside it.</p>
+<p class="muted" id="provenance"></p></div>
+<footer>DriftWatch-ML · FastAPI + SQLAlchemy (SQLite locally, Postgres via DATABASE_URL) · Docker + CI · <span id="ver"></span></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const apiKey=()=>localStorage.getItem("dw_api_key")||"";
+async function api(path,opts={}){const r=await fetch(path,{...opts,headers:{"Content-Type":"application/json","X-API-Key":apiKey(),...(opts.headers||{})}});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error?.message||d.detail||("HTTP "+r.status));return d}
+let projects=[],project=null,runs=[],run=null,report=null;
+const bandClass=b=>b.toLowerCase();
+function fmt(v,d=3){return v===null||v===undefined?"—":Number(v).toFixed(d)}
+async function loadProjects(){const d=await api("/api/v1/projects");projects=d.projects;
+  $("projects").innerHTML=projects.map(p=>`<button class="proj" type="button" data-p="${p.id}" aria-pressed="${project&&p.id===project.id}">
+    <b>${esc(p.name)}</b><small>${esc(p.environment)} · ${p.run_count} runs · ${p.open_alerts} open alerts</small>
+    ${p.latest_run?`<div style="margin-top:6px"><span class="pill ${bandClass(p.latest_run.band)}">${p.latest_run.band} · ${Math.round(p.latest_run.severity)}/100</span></div>`:""}</button>`).join("")
+    ||'<div class="empty">Create your first monitored model. Upload a reference dataset and a current batch.</div>';
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>selectProject(b.dataset.p));
+  if(!project&&projects.length)await selectProject(projects[0].id)}
+async function selectProject(id){project=projects.find(p=>p.id===id);
+  document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===id));
+  $("projectMeta").textContent=`${project.description} Provenance: ${project.provenance}`;
+  $("provenance").textContent="Demo data provenance: "+project.provenance;
+  const d=await api(`/api/v1/projects/${id}/runs`);runs=d.runs;
+  $("runPicker").innerHTML=runs.map((r,i)=>`<button class="runbtn" type="button" data-r="${r.id}" aria-pressed="false">Window ${i+1} · ${Math.round(r.severity)}</button>`).join("");
+  document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>selectRun(b.dataset.r));
+  if(runs.length)await selectRun(runs[runs.length-1].id);else renderEmpty();
+  loadAlerts()}
+async function selectRun(id){document.querySelectorAll("[data-r]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===id));
+  run=await api(`/api/v1/runs/${id}`);report=run.report;render()}
+function renderEmpty(){$("kpis").innerHTML='<div class="empty" style="grid-column:1/-1">No runs yet. Upload reference + current CSVs to start monitoring.</div>'}
+function kpi(lab,val,sub){return `<div class="kpi"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`}
+function render(){const s=report.summary,c=report.confidence,pred=report.prediction_drift,perf=report.performance;
+  const perfVal=perf.available?(perf.f1!==undefined?`F1 ${fmt(perf.f1,2)}`:`RMSE ${fmt(perf.rmse,2)}`):"—";
+  const base=report.performance_baseline;
+  const perfSub=perf.available?(base&&base.f1!==undefined?`baseline F1 ${fmt(base.f1,2)} · n=${perf.n}`:`n=${perf.n} labelled rows`):"awaiting delayed labels";
+  $("kpis").innerHTML=
+    kpi("Health",`<span class="pill ${bandClass(report.band)}" style="font-size:1rem">${report.band}</span>`,`confidence ${c.label} (${fmt(c.score,2)})`)+
+    kpi("Drift severity",`${Math.round(report.severity)}<small>/100</small>`,`${s.current_rows.toLocaleString()} current rows`)+
+    kpi("Drifted features",`${s.features_drifted}/${s.features_monitored}`,`weighted share ${fmt(s.weighted_drift_share*100,0)}%`)+
+    kpi("Prediction drift",pred?fmt(pred.drift_score,2):"—",pred?pred.method:"no prediction column")+
+    kpi("Performance",perfVal,perfSub)+
+    kpi("Open alerts",project.open_alerts,"see alert inbox");
+  $("recs").innerHTML=report.recommendations.map(r=>`<div class="rec ${r.priority}"><b>${esc(r.type.replace(/_/g," "))}</b> <span class="pill watch">${r.priority}</span><div>${esc(r.message)}</div><div class="muted">${r.evidence.map(esc).join(" · ")}</div></div>`).join("");
+  drawTrend();
+  const feats=report.features,maxRc=Math.max(...feats.map(f=>f.root_cause_score),0.001);
+  $("ranking").innerHTML=feats.slice(0,8).map(f=>`<div class="bar-row"><span>${esc(f.feature)}</span>
+    <div class="track"><div class="fill" style="width:${Math.max(2,f.root_cause_score/maxRc*100)}%;background:${f.drifted?"var(--red)":"var(--teal)"}"></div></div>
+    <span class="num">${fmt(f.root_cause_score,3)}</span></div>`).join("");
+  $("featSel").innerHTML=feats.map(f=>`<option value="${esc(f.feature)}">${esc(f.feature)} (${f.type})</option>`).join("");
+  $("featSel").onchange=drawDist;drawDist();
+  const segs=report.segments;
+  $("segments").innerHTML=segs.length?`<div class="scrollx"><table><thead><tr><th>Segment</th><th class="num">Severity</th><th>Main driver</th><th class="num">Rows</th><th class="num">Share Δ</th></tr></thead><tbody>${
+    segs.map(x=>`<tr><td>${esc(x.segment)}</td><td class="num">${x.severity===null?"—":Math.round(x.severity)}</td><td>${esc(x.main_driver||x.note||"")}</td><td class="num">${x.sample_size}</td><td class="num">${x.share_current!==undefined?fmt((x.share_current-x.share_reference)*100,1)+"pp":"—"}</td></tr>`).join("")}</tbody></table></div>`
+    :'<div class="empty">No segment column configured for this project.</div>';
+  $("perf").innerHTML=perf.available?`<table><tbody>${Object.entries(perf).filter(([k,v])=>!["available","confusion_matrix","problem_type"].includes(k)).map(([k,v])=>`<tr><td>${esc(k.replace(/_/g," "))}</td><td class="num">${typeof v==="number"?fmt(v,4):esc(v)}</td></tr>`).join("")}
+    ${perf.confusion_matrix?`<tr><td>confusion (tp/fp/fn/tn)</td><td class="num">${perf.confusion_matrix.tp}/${perf.confusion_matrix.fp}/${perf.confusion_matrix.fn}/${perf.confusion_matrix.tn}</td></tr>`:""}</tbody></table>`
+    :'<div class="empty">Performance will appear when delayed labels arrive. Drift monitoring is still active.</div>';
+  document.querySelector("#featTable tbody").innerHTML=feats.map(f=>`<tr><td><b>${esc(f.feature)}</b></td><td>${f.type}</td><td>${f.method}</td>
+    <td class="num">${fmt(f.drift_score)}</td><td class="num">${f.p_value===null?"—":fmt(f.p_value,4)}</td>
+    <td><span class="pill ${f.drifted?"critical":"stable"}">${f.drifted?"DRIFT":"stable"}</span></td>
+    <td class="num">${f.importance===null?"fallback":fmt(f.importance,2)}</td>
+    <td class="num">${fmt(f.missing_delta*100,1)}pp</td>
+    <td class="num">${fmt(f.reference.mean??f.reference.positive_rate,3)}</td>
+    <td class="num">${fmt(f.current.mean??f.current.positive_rate,3)}</td></tr>`).join("")}
+function drawTrend(){const c=$("trend"),x=c.getContext("2d");x.clearRect(0,0,560,220);
+  const bands=[[30,"rgba(52,211,153,.12)"],[60,"rgba(245,158,11,.10)"],[80,"rgba(249,115,22,.12)"],[100,"rgba(239,68,68,.12)"]];
+  let prev=0;bands.forEach(([lim,col])=>{x.fillStyle=col;const y1=190-lim*1.7,y2=190-prev*1.7;x.fillRect(36,y1,500,y2-y1);prev=lim});
+  x.strokeStyle="#1e3a3f";x.beginPath();x.moveTo(36,190);x.lineTo(536,190);x.stroke();
+  if(runs.length<2)return;const px=i=>46+i*(480/(runs.length-1)),py=v=>190-v*1.7;
+  x.strokeStyle="#22d3ee";x.lineWidth=2.5;x.beginPath();
+  runs.forEach((r,i)=>i?x.lineTo(px(i),py(r.severity)):x.moveTo(px(i),py(r.severity)));x.stroke();
+  runs.forEach((r,i)=>{x.fillStyle=r.id===run.id?"#f59e0b":"#22d3ee";x.beginPath();x.arc(px(i),py(r.severity),5,0,7);x.fill();
+    x.fillStyle="#8fb8b2";x.font="11px sans-serif";x.fillText(Math.round(r.severity),px(i)-8,py(r.severity)-10)})}
+function drawDist(){const f=report.features.find(x=>x.feature===$("featSel").value);if(!f)return;
+  $("distTitle").textContent=`Distribution — ${f.feature}`;
+  $("featEvidence").textContent="Evidence: "+Object.entries(f.evidence).map(([k,v])=>`${k}=${typeof v==="object"?JSON.stringify(v):v}`).join(" · ");
+  const c=$("dist"),x=c.getContext("2d");x.clearRect(0,0,560,250);const d=f.distribution;if(!d)return;
+  const ref=d.reference,cur=d.current,mx=Math.max(...ref,...cur,0.01),n=ref.length,bw=480/n;
+  ref.forEach((v,i)=>{x.fillStyle="rgba(34,211,238,.55)";const h=v/mx*180;x.fillRect(40+i*bw,210-h,bw/2-1,h)});
+  cur.forEach((v,i)=>{x.fillStyle="rgba(245,158,11,.7)";const h=v/mx*180;x.fillRect(40+i*bw+bw/2,210-h,bw/2-1,h)});
+  x.strokeStyle="#1e3a3f";x.beginPath();x.moveTo(36,210);x.lineTo(536,210);x.stroke();
+  if(d.categories){x.fillStyle="#8fb8b2";x.font="10px sans-serif";
+    d.categories.forEach((cat,i)=>x.fillText(String(cat).slice(0,9),40+i*bw,228))}}
+async function loadAlerts(){const d=await api("/api/v1/alerts");
+  const mine=d.alerts.filter(a=>a.project_id===project.id).slice(0,6);
+  $("alerts").innerHTML=mine.length?mine.map(a=>`<div class="alert"><div class="row"><b>${esc(a.title)}</b>
+    <span class="pill ${a.status}">${a.status}</span></div><div class="muted">${esc(a.message)}</div>
+    <div style="margin-top:8px">${a.status==="open"?`<button class="btn" data-ack="${a.id}" type="button">Acknowledge</button>`:""}
+    ${a.status!=="resolved"?`<button class="btn" data-res="${a.id}" type="button">Resolve</button>`:""}</div></div>`).join("")
+    :'<div class="empty">No alerts for this project. </div>';
+  document.querySelectorAll("[data-ack]").forEach(b=>b.onclick=()=>setAlert(b.dataset.ack,"acknowledged"));
+  document.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>setAlert(b.dataset.res,"resolved"))}
+async function setAlert(id,status){await api(`/api/v1/alerts/${id}`,{method:"PATCH",body:JSON.stringify({status})});
+  await loadProjects();loadAlerts()}
+function download(path){const a=document.createElement("a");a.href=path;a.click()}
+$("exportJson").onclick=()=>run&&download(`/api/v1/runs/${run.id}/export.json`);
+$("exportCsv").onclick=()=>run&&download(`/api/v1/runs/${run.id}/export.csv`);
+$("scheduleBtn").onclick=async()=>{if(!project)return;
+  const r=await api(`/api/v1/projects/${project.id}/schedule/simulate`,{method:"POST",body:"{}"});
+  await loadProjects();await selectProject(project.id);await selectRun(r.id)};
+$("webhookBtn").onclick=async()=>{const d=await api("/api/v1/webhooks/test",{method:"POST",body:"{}"});
+  $("webhookOut").textContent="Simulation only — payload that would be sent:\n"+JSON.stringify(d.payload,null,2)};
+const readFile=input=>new Promise((res,rej)=>{const f=input.files[0];if(!f)return rej(new Error("Choose both CSV files."));
+  const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)});
+$("uploadRun").onclick=async()=>{const out=$("uploadOut");out.textContent="Uploading and analysing…";
+  try{const [refCsv,curCsv]=await Promise.all([readFile($("refFile")),readFile($("curFile"))]);
+    const cfg={prediction_column:"prediction",score_column:"prediction_score",label_column:"label"};
+    if($("segCol").value.trim())cfg.segment_column=$("segCol").value.trim();
+    const p=await api("/api/v1/projects",{method:"POST",body:JSON.stringify({name:$("newName").value||"My production model",config:cfg})});
+    await api(`/api/v1/projects/${p.id}/datasets`,{method:"POST",body:JSON.stringify({name:"reference.csv",kind:"reference",csv_text:refCsv})});
+    const cur=await api(`/api/v1/projects/${p.id}/datasets`,{method:"POST",body:JSON.stringify({name:"current.csv",kind:"current",csv_text:curCsv})});
+    const r=await api(`/api/v1/projects/${p.id}/runs`,{method:"POST",body:"{}"});
+    out.innerHTML=`Done — severity <b>${Math.round(r.severity)}/100 (${r.band})</b>. ${cur.warnings.map(esc).join(" ")}`;
+    project=null;await loadProjects();await selectProject(p.id)}
+  catch(e){out.innerHTML=`<span class="pill critical">Error</span> ${esc(e.message)}`}};
+$("quickBtn").onclick=async()=>{const parse=t=>t.split(/[\s,;]+/).map(Number).filter(Number.isFinite);
+  try{const d=await api("/drift",{method:"POST",body:JSON.stringify({reference:parse($("refNums").value),current:parse($("curNums").value)})});
+    $("quickOut").innerHTML=`<span class="pill ${d.drift_detected?"critical":"stable"}">${d.drift_detected?"Drift detected":"No drift"}</span> PSI <b>${d.psi}</b> · KS <b>${d.ks_statistic}</b> · n=${d.n_reference}/${d.n_current}`}
+  catch(e){$("quickOut").textContent=e.message}};
+$("refNums").value=Array.from({length:60},(_,i)=>(Math.sin(i)*2+10).toFixed(2)).join(", ");
+$("curNums").value=Array.from({length:60},(_,i)=>(Math.sin(i)*2+13).toFixed(2)).join(", ");
+api("/version").then(v=>$("ver").textContent="v"+v.version).catch(()=>{});
+loadProjects().catch(e=>{$("projects").innerHTML=`<div class="empty">API error: ${esc(e.message)}</div>`});
+</script></body></html>
